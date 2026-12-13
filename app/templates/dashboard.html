@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — TalentParse AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Talent Workspace Overview</h3>
+        <p class="text-muted small mb-0">Real-time resume parsing metrics and candidate database insights.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('search.search_candidates') }}" class="btn btn-soft btn-sm d-inline-flex align-items-center gap-1">
+            <i data-lucide="search" style="width:15px;height:15px;"></i> Search Talent
+        </a>
+        <a href="{{ url_for('resumes.upload') }}" class="btn btn-indigo btn-sm d-inline-flex align-items-center gap-1">
+            <i data-lucide="upload-cloud" style="width:15px;height:15px;"></i> Upload Resumes
+        </a>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="kpi-label">Total Resumes Uploaded</span>
+                <span class="kpi-icon-wrap"><i data-lucide="file-text" style="width:18px;height:18px;"></i></span>
+            </div>
+            <div class="kpi-value">{{ stats.total_resumes }}</div>
+            <div class="text-muted mt-1" style="font-size: 0.76rem;">PDF & DOCX documents stored</div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="kpi-label">Candidates Processed</span>
+                <span class="kpi-icon-wrap"><i data-lucide="users" style="width:18px;height:18px;"></i></span>
+            </div>
+            <div class="kpi-value">{{ stats.total_candidates }}</div>
+            <div class="text-muted mt-1" style="font-size: 0.76rem;">Structured candidate profiles</div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="kpi-label">Skills Extracted</span>
+                <span class="kpi-icon-wrap"><i data-lucide="code-2" style="width:18px;height:18px;"></i></span>
+            </div>
+            <div class="kpi-value">{{ stats.total_skills }}</div>
+            <div class="text-muted mt-1" style="font-size: 0.76rem;">{{ stats.distinct_skills }} unique technical skills</div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="kpi-label">Education Records</span>
+                <span class="kpi-icon-wrap"><i data-lucide="graduation-cap" style="width:18px;height:18px;"></i></span>
+            </div>
+            <div class="kpi-value">{{ stats.total_education }}</div>
+            <div class="text-muted mt-1" style="font-size: 0.76rem;">Profiles with verified education</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="saas-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Resume Upload Activity</h6>
+                    <small class="text-muted">Uploads recorded by date</small>
+                </div>
+                <a href="{{ url_for('analytics.index') }}" class="small fw-semibold">Full Analytics →</a>
+            </div>
+            <div style="height: 250px;">
+                <canvas id="uploadActivityChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="saas-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Most Common Technical Skills</h6>
+                    <small class="text-muted">Top skills across your candidate pool</small>
+                </div>
+            </div>
+            <div style="height: 250px;">
+                <canvas id="topSkillsChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Uploads & Top Skills Summary -->
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="saas-card overflow-hidden">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">Recent Uploads</h6>
+                <a href="{{ url_for('resumes.list_resumes') }}" class="small fw-semibold">View All</a>
+            </div>
+            {% if recent_uploads %}
+            <div class="table-responsive">
+                <table class="table saas-table">
+                    <thead>
+                        <tr>
+                            <th>Document</th>
+                            <th>Candidate</th>
+                            <th>Status</th>
+                            <th>Uploaded</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in recent_uploads %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-dark text-truncate" style="max-width: 220px;">{{ res.original_filename }}</div>
+                                <small class="text-muted text-uppercase">{{ res.file_type }}</small>
+                            </td>
+                            <td>
+                                {% if res.candidate %}
+                                    <a href="{{ url_for('candidates.detail', candidate_id=res.candidate.id) }}" class="fw-medium">
+                                        {{ res.candidate.full_name or 'Name Unavailable' }}
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted small">Not parsed</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="status-badge {{ 'status-processed' if res.processing_status == 'processed' else ('status-ocr' if res.processing_status == 'ocr_required' else 'status-failed') }}">
+                                    {{ res.processing_status|replace('_', ' ')|title }}
+                                </span>
+                            </td>
+                            <td class="text-muted small">{{ res.uploaded_at.strftime('%b %d, %Y') }}</td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-soft btn-sm" data-resume-preview="{{ res.id }}" title="Preview Extracted Text">
+                                    Preview
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-5 text-center">
+                <p class="text-muted mb-3">No resumes have been uploaded yet.</p>
+                <a href="{{ url_for('resumes.upload') }}" class="btn btn-indigo btn-sm">Upload Your First Resume</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="saas-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Top Extracted Skills</h6>
+            {% if top_skills %}
+                <div class="d-grid gap-3">
+                    {% for skill_name, skill_cat, cnt in top_skills %}
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-semibold small">{{ skill_name }}</div>
+                            <div class="text-muted" style="font-size: 0.74rem;">{{ skill_cat }}</div>
+                        </div>
+                        <span class="skill-pill">{{ cnt }} candidate{{ 's' if cnt != 1 }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted small mb-0">Skill counts will appear here once resumes are parsed.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    loadAnalyticsCharts("{{ url_for('analytics.chart_data') }}");
+});
+</script>
+{% endblock %}

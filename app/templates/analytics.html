@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Analytics — TalentParse AI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Recruitment & Skill Analytics</h3>
+    <p class="text-muted small mb-0">Live charts computed directly from PostgreSQL candidate, skill, and education records.</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card">
+            <div class="kpi-label mb-1">Parsed Candidates</div>
+            <div class="kpi-value">{{ summary.total_candidates }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card">
+            <div class="kpi-label mb-1">Total Skill Matches</div>
+            <div class="kpi-value">{{ summary.total_skill_mentions }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card">
+            <div class="kpi-label mb-1">Extracted Projects</div>
+            <div class="kpi-value">{{ summary.total_projects }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card">
+            <div class="kpi-label mb-1">Certifications Found</div>
+            <div class="kpi-value">{{ summary.total_certifications }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="saas-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Resume Upload Activity</h6>
+            <p class="text-muted small mb-3">Volume of resumes processed over time</p>
+            <div style="height: 270px;"><canvas id="uploadActivityChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="saas-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Most Common Technical Skills</h6>
+            <p class="text-muted small mb-3">Top 10 skills extracted across candidates</p>
+            <div style="height: 270px;"><canvas id="topSkillsChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="saas-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Education Level Distribution</h6>
+            <p class="text-muted small mb-3">Candidate breakdown by degree category</p>
+            <div style="height: 270px;"><canvas id="educationDistChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="saas-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Skill Category Distribution</h6>
+            <p class="text-muted small mb-3">Matches across Programming, Web, Databases, Tools, and AI/ML</p>
+            <div style="height: 270px;"><canvas id="skillCategoryChart"></canvas></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    loadAnalyticsCharts("{{ url_for('analytics.chart_data') }}");
+});
+</script>
+{% endblock %}

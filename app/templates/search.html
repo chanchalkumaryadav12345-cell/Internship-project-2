@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Search Candidates — TalentParse AI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Advanced Candidate Search</h3>
+    <p class="text-muted small mb-0">Query PostgreSQL records by name, skill categories, degree, college, experience, and graduation year.</p>
+</div>
+
+<div class="saas-card p-4 mb-4">
+    <form method="GET" action="{{ url_for('search.search_candidates') }}">
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <label class="form-label small fw-semibold">Keyword Search</label>
+                <input type="text" name="q" class="form-control" placeholder="Name, email, skill, degree, college, experience..." value="{{ filters.q }}">
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label small fw-semibold">Programming Language</label>
+                <select name="prog_lang" class="form-select">
+                    <option value="">Any Language</option>
+                    {% for item in filter_options.prog_langs %}
+                        <option value="{{ item }}" {{ 'selected' if filters.prog_lang == item }}>{{ item }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label small fw-semibold">Web Technology</label>
+                <select name="web_tech" class="form-select">
+                    <option value="">Any Web Skill</option>
+                    {% for item in filter_options.web_techs %}
+                        <option value="{{ item }}" {{ 'selected' if filters.web_tech == item }}>{{ item }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label small fw-semibold">Database Skill</label>
+                <select name="database" class="form-select">
+                    <option value="">Any Database</option>
+                    {% for item in filter_options.databases %}
+                        <option value="{{ item }}" {{ 'selected' if filters.database == item }}>{{ item }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label small fw-semibold">AI / ML Skill</label>
+                <select name="ai_ml" class="form-select">
+                    <option value="">Any AI / ML Skill</option>
+                    {% for item in filter_options.ai_ml_skills %}
+                        <option value="{{ item }}" {{ 'selected' if filters.ai_ml == item }}>{{ item }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label small fw-semibold">Education Level</label>
+                <select name="education_level" class="form-select">
+                    <option value="">All Levels</option>
+                    {% for lvl in filter_options.education_levels %}
+                        <option value="{{ lvl }}" {{ 'selected' if filters.education_level == lvl }}>{{ lvl }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label small fw-semibold">Graduation Year</label>
+                <select name="graduation_year" class="form-select">
+                    <option value="">Any Year</option>
+                    {% for yr in filter_options.graduation_years %}
+                        <option value="{{ yr }}" {{ 'selected' if filters.graduation_year|string == yr|string }}>{{ yr }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label small fw-semibold">Sort By</label>
+                <select name="sort" class="form-select">
+                    <option value="newest" {{ 'selected' if filters.sort == 'newest' }}>Newest</option>
+                    <option value="name_asc" {{ 'selected' if filters.sort == 'name_asc' }}>Name (A–Z)</option>
+                    <option value="grad_desc" {{ 'selected' if filters.sort == 'grad_desc' }}>Grad Year</option>
+                </select>
+            </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+            <span class="small text-muted">{{ pagination.total }} matching candidate{{ 's' if pagination.total != 1 }}</span>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('search.search_candidates') }}" class="btn btn-soft btn-sm">Clear Filters</a>
+                <button type="submit" class="btn btn-indigo btn-sm px-4">Search Candidates</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% if candidates %}
+<div class="row g-3">
+    {% for cand in candidates %}
+    <div class="col-md-6">
+        <div class="saas-card saas-card-hover p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="avatar-circle">{{ (cand.full_name or 'NA')[:2]|upper }}</span>
+                        <div>
+                            <a href="{{ url_for('candidates.detail', candidate_id=cand.id) }}" class="fw-bold text-dark fs-6 d-block">
+                                {{ cand.full_name or 'Name Unavailable' }}
+                            </a>
+                            <span class="text-muted small">{{ cand.email or 'Email unavailable' }}{% if cand.phone %} • {{ cand.phone }}{% endif %}</span>
+                        </div>
+                    </div>
+                    {% if cand.graduation_year %}
+                        <span class="skill-pill skill-pill-neutral">Class of {{ cand.graduation_year }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="small text-muted mb-3">
+                    <div><strong>Degree:</strong> {{ cand.degree or 'Unavailable' }}</div>
+                    <div><strong>Institution:</strong> {{ cand.college or 'Unavailable' }}</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    {% for sk in cand.skills[:7] %}
+                        <span class="skill-pill">{{ sk.skill_name }}</span>
+                    {% else %}
+                        <span class="text-muted small">No skills matched</span>
+                    {% endfor %}
+                    {% if cand.skills|length > 7 %}
+                        <span class="skill-pill skill-pill-neutral">+{{ cand.skills|length - 7 }} more</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                <small class="text-muted text-truncate" style="max-width: 200px;">{{ cand.resume.original_filename }}</small>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('resumes.download_resume', resume_id=cand.resume_id) }}" class="btn btn-soft btn-sm">Download</a>
+                    <a href="{{ url_for('candidates.detail', candidate_id=cand.id) }}" class="btn btn-indigo btn-sm">Open Profile</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+<div class="mt-4 d-flex justify-content-center">
+    <nav>
+        <ul class="pagination pagination-sm">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                <a class="page-link" href="{{ url_for('search.search_candidates', page=pagination.prev_num, **filters) }}">Previous</a>
+            </li>
+            <li class="page-item disabled"><span class="page-link">Page {{ pagination.page }} of {{ pagination.pages }}</span></li>
+            <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                <a class="page-link" href="{{ url_for('search.search_candidates', page=pagination.next_num, **filters) }}">Next</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% else %}
+<div class="saas-card p-5 text-center">
+    <h6 class="fw-bold mb-1">No matching candidates found</h6>
+    <p class="text-muted small mb-3">Try broadening your keyword or clearing one of the skill filters.</p>
+    <a href="{{ url_for('search.search_candidates') }}" class="btn btn-soft btn-sm">Reset All Filters</a>
+</div>
+{% endif %}
+{% endblock %}

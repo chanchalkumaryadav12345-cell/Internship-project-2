@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}{{ candidate.full_name or 'Candidate Profile' }} — TalentParse AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <a href="{{ url_for('candidates.list_candidates') }}" class="btn btn-soft btn-sm d-inline-flex align-items-center gap-1">
+        <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Back to Candidates
+    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-soft btn-sm d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#editCandidateModal">
+            <i data-lucide="pencil" style="width:14px;height:14px;"></i> Edit Profile
+        </button>
+        <a href="{{ url_for('resumes.download_resume', resume_id=candidate.resume_id) }}" class="btn btn-indigo btn-sm d-inline-flex align-items-center gap-1">
+            <i data-lucide="download" style="width:14px;height:14px;"></i> Download Resume
+        </a>
+        <form method="POST" action="{{ url_for('candidates.delete', candidate_id=candidate.id) }}" class="d-inline" onsubmit="return confirm('Delete this candidate profile and original resume?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+        </form>
+    </div>
+</div>
+
+<!-- Profile Header Card -->
+<div class="saas-card p-4 mb-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="avatar-circle avatar-circle-lg">{{ (candidate.full_name or 'NA')[:2]|upper }}</div>
+            <div>
+                <h3 class="fw-bold mb-1">{{ candidate.full_name or 'Name Unavailable' }}</h3>
+                <div class="d-flex flex-wrap gap-3 text-muted small">
+                    <span class="d-inline-flex align-items-center gap-1">
+                        <i data-lucide="mail" style="width:14px;height:14px;"></i>
+                        {{ candidate.email or 'Email unavailable' }}
+                    </span>
+                    <span class="d-inline-flex align-items-center gap-1">
+                        <i data-lucide="phone" style="width:14px;height:14px;"></i>
+                        {{ candidate.phone or 'Phone unavailable' }}
+                    </span>
+                    <span class="d-inline-flex align-items-center gap-1">
+                        <i data-lucide="file-text" style="width:14px;height:14px;"></i>
+                        {{ candidate.resume.original_filename }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="text-md-end small">
+            <span class="status-badge status-processed mb-1">Parsed Successfully</span>
+            <div class="text-muted">Uploaded {{ candidate.resume.uploaded_at.strftime('%b %d, %Y') }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column -->
+    <div class="col-lg-8 d-grid gap-4">
+        <!-- Skills by Category -->
+        <div class="saas-card p-4">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="code-2" class="text-primary" style="width:18px;height:18px;"></i>
+                Categorized Technical Skills
+            </h5>
+            {% set grouped = candidate.skills_by_category %}
+            {% if grouped %}
+                <div class="d-grid gap-3">
+                    {% for category, skill_names in grouped.items() %}
+                    <div>
+                        <div class="text-muted fw-semibold mb-2" style="font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em;">{{ category }}</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for sk_name in skill_names %}
+                                <span class="skill-pill">{{ sk_name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted small mb-0">No technical skills were matched from the skill taxonomy.</p>
+            {% endif %}
+        </div>
+
+        <!-- Work Experience -->
+        <div class="saas-card p-4">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="briefcase" class="text-primary" style="width:18px;height:18px;"></i>
+                Work & Internship Experience
+            </h5>
+            {% if candidate.experience %}
+                <div class="small text-dark" style="white-space: pre-line;">{{ candidate.experience }}</div>
+            {% else %}
+                <p class="text-muted small mb-0">No work experience section extracted (field stored as unavailable).</p>
+            {% endif %}
+        </div>
+
+        <!-- Projects -->
+        <div class="saas-card p-4">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="folder-git-2" class="text-primary" style="width:18px;height:18px;"></i>
+                Projects
+            </h5>
+            {% if candidate.projects %}
+                <div class="d-grid gap-3">
+                    {% for proj in candidate.projects %}
+                    <div class="p-3 border rounded-3 bg-light">
+                        <div class="fw-semibold text-dark mb-1">{{ proj.project_title }}</div>
+                        {% if proj.project_description %}
+                            <div class="small text-muted" style="white-space: pre-line;">{{ proj.project_description }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted small mb-0">No separate projects section extracted.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="col-lg-4 d-grid gap-4 align-content-start">
+        <!-- Education -->
+        <div class="saas-card p-4">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="graduation-cap" class="text-primary" style="width:18px;height:18px;"></i>
+                Education
+            </h5>
+            <dl class="row small mb-0">
+                <dt class="col-5 text-muted">Degree</dt>
+                <dd class="col-7 fw-medium">{{ candidate.degree or 'Unavailable' }}</dd>
+
+                <dt class="col-5 text-muted">Level</dt>
+                <dd class="col-7">{{ candidate.education_level or 'Unavailable' }}</dd>
+
+                <dt class="col-5 text-muted">Institution</dt>
+                <dd class="col-7">{{ candidate.college or 'Unavailable' }}</dd>
+
+                <dt class="col-5 text-muted">Grad Year</dt>
+                <dd class="col-7">{{ candidate.graduation_year or 'Unavailable' }}</dd>
+            </dl>
+            {% if candidate.education %}
+                <hr class="my-3">
+                <div class="small text-muted" style="white-space: pre-line;">{{ candidate.education }}</div>
+            {% endif %}
+        </div>
+
+        <!-- Certifications -->
+        <div class="saas-card p-4">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="award" class="text-primary" style="width:18px;height:18px;"></i>
+                Certifications
+            </h5>
+            {% if candidate.certifications %}
+                <ul class="list-unstyled small d-grid gap-2 mb-0">
+                    {% for cert in candidate.certifications %}
+                        <li class="p-2 border rounded bg-light">{{ cert.certification_name }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">No certifications extracted.</p>
+            {% endif %}
+        </div>
+
+        <!-- Relevant Keywords -->
+        <div class="saas-card p-4">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="hash" class="text-primary" style="width:18px;height:18px;"></i>
+                NLP Keywords
+            </h5>
+            {% if candidate.keyword_list %}
+                <div class="d-flex flex-wrap gap-1">
+                    {% for kw in candidate.keyword_list %}
+                        <span class="skill-pill skill-pill-neutral">{{ kw }}</span>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted small mb-0">No keywords extracted.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Raw Extracted Resume Text Accordion -->
+<div class="saas-card p-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">Extracted Resume Text</h6>
+        <button class="btn btn-soft btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#rawTextCollapse">
+            Toggle Raw Text
+        </button>
+    </div>
+    <div class="collapse mt-3" id="rawTextCollapse">
+        <div class="raw-text-box">{{ candidate.resume.extracted_text or 'No text available.' }}</div>
+    </div>
+</div>
+
+<!-- Edit Candidate Modal -->
+<div class="modal fade" id="editCandidateModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form method="POST" action="{{ url_for('candidates.edit', candidate_id=candidate.id) }}" class="modal-content border-0 shadow-lg">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">Edit Extracted Candidate Information</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Full Name</label>
+                        <input type="text" name="full_name" class="form-control" value="{{ candidate.full_name or '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Email</label>
+                        <input type="email" name="email" class="form-control" value="{{ candidate.email or '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Phone</label>
+                        <input type="text" name="phone" class="form-control" value="{{ candidate.phone or '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Graduation Year</label>
+                        <input type="number" name="graduation_year" class="form-control" min="1970" max="2040" value="{{ candidate.graduation_year or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Degree</label>
+                        <input type="text" name="degree" class="form-control" value="{{ candidate.degree or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Education Level</label>
+                        <select name="education_level" class="form-select">
+                            <option value="">Unspecified</option>
+                            {% for lvl in ["Bachelor's", "Master's", "Doctorate", "Diploma"] %}
+                                <option value="{{ lvl }}" {{ 'selected' if candidate.education_level == lvl }}>{{ lvl }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">College / University</label>
+                        <input type="text" name="college" class="form-control" value="{{ candidate.college or '' }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Technical Skills (comma-separated)</label>
+                        <input type="text" name="skills_csv" class="form-control" value="{{ candidate.skills | map(attribute='skill_name') | join(', ') }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Education Details</label>
+                        <textarea name="education" rows="3" class="form-control">{{ candidate.education or '' }}</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Work Experience</label>
+                        <textarea name="experience" rows="4" class="form-control">{{ candidate.experience or '' }}</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Keywords (comma-separated)</label>
+                        <input type="text" name="keywords" class="form-control" value="{{ candidate.keywords or '' }}">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-indigo">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

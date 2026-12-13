@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Settings — TalentParse AI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Account Settings</h3>
+    <p class="text-muted small mb-0">Manage your profile information, password security, and workspace details.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="saas-card p-4">
+            <h5 class="fw-bold mb-3">Profile Details</h5>
+            <form method="POST" action="{{ url_for('auth.settings') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="profile">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Full Name</label>
+                    <input type="text" name="name" class="form-control" value="{{ current_user.name }}" minlength="2" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Email Address</label>
+                    <input type="email" class="form-control bg-light" value="{{ current_user.email }}" disabled>
+                    <div class="form-text">Email is used as your unique workspace login identifier.</div>
+                </div>
+                <button type="submit" class="btn btn-indigo">Update Profile</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="saas-card p-4">
+            <h5 class="fw-bold mb-3">Change Password</h5>
+            <form method="POST" action="{{ url_for('auth.settings') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="password">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Current Password</label>
+                    <input type="password" name="current_password" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">New Password</label>
+                    <input type="password" name="new_password" class="form-control" minlength="8" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control" minlength="8" required>
+                </div>
+                <button type="submit" class="btn btn-navy">Update Password</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

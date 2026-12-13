@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}About Project — TalentParse AI{% endblock %}
+
+{% macro about_body() %}
+<div class="mb-4">
+    <span class="hero-badge mb-2">B.Tech Computer Science Internship Project</span>
+    <h2 class="fw-bold mt-2 mb-1">Automated Resume Parser Architecture</h2>
+    <p class="text-muted">An end-to-end NLP recruitment intelligence platform built with Flask, spaCy, pdfplumber, python-docx, and PostgreSQL.</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="saas-card p-4 h-100">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="workflow" class="text-primary" style="width:18px;height:18px;"></i>
+                NLP Processing Pipeline
+            </h5>
+            <ol class="small text-muted d-grid gap-2 ps-3 mb-3">
+                <li><strong>Document Ingestion:</strong> Validates PDF/DOCX file extensions, byte size, non-empty content, and SHA-256 duplicate hashes.</li>
+                <li><strong>Text Extraction:</strong> Uses <code>pdfplumber</code> for multi-page PDFs (flagging scanned PDFs clearly) and <code>python-docx</code> for DOCX paragraphs and tables.</li>
+                <li><strong>Cleaning & Section Segmentation:</strong> Normalizes Unicode/bullets and partitions header, skills, education, experience, projects, and certifications.</li>
+                <li><strong>Information & Skill Extraction:</strong> Combines spaCy NER, contextual heuristics, validated regexes, and phrase-aware boundary matching across 5 skill categories.</li>
+                <li><strong>PostgreSQL Persistence:</strong> Stores normalized records across <code>users</code>, <code>resumes</code>, <code>candidates</code>, <code>skills</code>, <code>candidate_skills</code>, <code>projects</code>, and <code>certifications</code>.</li>
+            </ol>
+            <div class="p-3 rounded-3 border bg-light small">
+                <strong>Active NLP Engine:</strong> {{ nlp_engine_note }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="saas-card p-4 h-100">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="database" class="text-primary" style="width:18px;height:18px;"></i>
+                Database Schema
+            </h5>
+            <ul class="list-unstyled small d-grid gap-2 mb-0">
+                <li class="p-2 border rounded"><strong>users</strong> — Authenticated accounts & hashed credentials</li>
+                <li class="p-2 border rounded"><strong>resumes</strong> — File metadata, SHA-256 hash, raw extracted text</li>
+                <li class="p-2 border rounded"><strong>candidates</strong> — Name, email, phone, degree, college, experience</li>
+                <li class="p-2 border rounded"><strong>skills & candidate_skills</strong> — Categorized many-to-many skills</li>
+                <li class="p-2 border rounded"><strong>projects & certifications</strong> — Extracted portfolio & credentials</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="saas-card p-4">
+    <h5 class="fw-bold mb-2">Known Limitations & Design Principles</h5>
+    <p class="text-muted small mb-0">
+        Scanned or image-only PDFs without an embedded text layer require an optional OCR module (such as Tesseract) and are safely flagged rather than producing garbled data. Unextractable fields remain <code>NULL</code> ("Not available") instead of guessing or fabricating candidate details.
+    </p>
+</div>
+{% endmacro %}
+
+{% block content %}
+    {{ about_body() }}
+{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+    {{ about_body() }}
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Candidates — TalentParse AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Candidate Directory</h3>
+        <p class="text-muted small mb-0">Browse, sort, and manage extracted candidate profiles.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('search.search_candidates') }}" class="btn btn-soft btn-sm">Advanced Search</a>
+        <a href="{{ url_for('resumes.upload') }}" class="btn btn-indigo btn-sm">Upload Resume</a>
+    </div>
+</div>
+
+<div class="saas-card p-3 mb-4">
+    <form method="GET" action="{{ url_for('candidates.list_candidates') }}" class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <input type="text" name="q" class="form-control" placeholder="Search name, email, skills, college..." value="{{ filters.q }}">
+        </div>
+        <div class="col-md-3">
+            <select name="sort" class="form-select">
+                <option value="newest" {{ 'selected' if filters.sort == 'newest' }}>Newest First</option>
+                <option value="oldest" {{ 'selected' if filters.sort == 'oldest' }}>Oldest First</option>
+                <option value="name_asc" {{ 'selected' if filters.sort == 'name_asc' }}>Name (A–Z)</option>
+                <option value="name_desc" {{ 'selected' if filters.sort == 'name_desc' }}>Name (Z–A)</option>
+                <option value="grad_desc" {{ 'selected' if filters.sort == 'grad_desc' }}>Graduation Year</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-navy flex-grow-1">Search</button>
+            <a href="{{ url_for('candidates.list_candidates') }}" class="btn btn-soft">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="saas-card overflow-hidden">
+    {% if candidates %}
+    <div class="table-responsive">
+        <table class="table saas-table">
+            <thead>
+                <tr>
+                    <th>Candidate</th>
+                    <th>Contact</th>
+                    <th>Technical Skills</th>
+                    <th>Education</th>
+                    <th>Uploaded</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cand in candidates %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="avatar-circle">{{ (cand.full_name or 'NA')[:2]|upper }}</span>
+                            <div>
+                                <a href="{{ url_for('candidates.detail', candidate_id=cand.id) }}" class="fw-semibold text-dark d-block">
+                                    {{ cand.full_name or 'Name Unavailable' }}
+                                </a>
+                                <small class="text-muted">{{ cand.resume.original_filename }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="small">
+                        <div>{{ cand.email or 'Email unavailable' }}</div>
+                        <div class="text-muted">{{ cand.phone or 'Phone unavailable' }}</div>
+                    </td>
+                    <td style="max-width: 280px;">
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for sk in cand.skills[:5] %}
+                                <span class="skill-pill">{{ sk.skill_name }}</span>
+                            {% else %}
+                                <span class="text-muted small">No skills matched</span>
+                            {% endfor %}
+                            {% if cand.skills|length > 5 %}
+                                <span class="skill-pill skill-pill-neutral">+{{ cand.skills|length - 5 }}</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="small">
+                        <div class="fw-medium">{{ cand.degree or 'Degree unavailable' }}</div>
+                        <div class="text-muted text-truncate" style="max-width: 210px;">
+                            {{ cand.college or 'College unavailable' }}{% if cand.graduation_year %} • {{ cand.graduation_year }}{% endif %}
+                        </div>
+                    </td>
+                    <td class="text-muted small">{{ cand.created_at.strftime('%b %d, %Y') }}</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a href="{{ url_for('candidates.detail', candidate_id=cand.id) }}" class="btn btn-soft btn-sm">View</a>
+                            <a href="{{ url_for('resumes.download_resume', resume_id=cand.resume_id) }}" class="btn btn-soft btn-sm">Resume</a>
+                            <form method="POST" action="{{ url_for('candidates.delete', candidate_id=cand.id) }}" class="d-inline" onsubmit="return confirm('Delete this candidate profile and uploaded resume?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div class="p-3 border-top d-flex justify-content-between align-items-center small">
+        <span class="text-muted">Showing page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} candidates)</span>
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    <a class="page-link" href="{{ url_for('candidates.list_candidates', page=pagination.prev_num, q=filters.q, sort=filters.sort) }}">Prev</a>
+                </li>
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    <a class="page-link" href="{{ url_for('candidates.list_candidates', page=pagination.next_num, q=filters.q, sort=filters.sort) }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="p-5 text-center">
+        <p class="text-muted mb-3">No candidate profiles found yet.</p>
+        <a href="{{ url_for('resumes.upload') }}" class="btn btn-indigo btn-sm">Upload First Resume</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

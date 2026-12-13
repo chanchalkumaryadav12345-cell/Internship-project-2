@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}TalentParse AI — Intelligent Automated Resume Parser{% endblock %}
+
+{% block public_content %}
+<section class="hero-section border-bottom">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="hero-badge mb-3">
+                    <i data-lucide="cpu" style="width:15px;height:15px;"></i>
+                    <span>NLP-Powered Talent Intelligence</span>
+                </div>
+                <h1 class="display-5 fw-bold lh-sm mb-3" style="letter-spacing: -0.03em; color: var(--tp-navy);">
+                    Transform Raw Resumes Into Searchable Candidate Intelligence
+                </h1>
+                <p class="lead text-muted mb-4" style="font-size: 1.08rem;">
+                    Automatically parse PDF and DOCX resumes using spaCy NLP, extract structured candidate profiles, categorize technical skills, and query talent instantly in PostgreSQL.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('dashboard.index') }}" class="btn btn-indigo btn-lg px-4 d-inline-flex align-items-center gap-2">
+                            <span>Open Dashboard</span>
+                            <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+                        </a>
+                        <a href="{{ url_for('resumes.upload') }}" class="btn btn-soft btn-lg px-4">Upload Resumes</a>
+                    {% else %}
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-indigo btn-lg px-4 d-inline-flex align-items-center gap-2">
+                            <span>Get Started</span>
+                            <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+                        </a>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-soft btn-lg px-4">Sign In</a>
+                    {% endif %}
+                </div>
+                <div class="d-flex flex-wrap gap-4 mt-4 pt-2 text-muted small">
+                    <span class="d-inline-flex align-items-center gap-1"><i data-lucide="check-circle-2" class="text-success" style="width:16px;height:16px;"></i> PDF & DOCX Support</span>
+                    <span class="d-inline-flex align-items-center gap-1"><i data-lucide="check-circle-2" class="text-success" style="width:16px;height:16px;"></i> Phrase-Aware Skill Matching</span>
+                    <span class="d-inline-flex align-items-center gap-1"><i data-lucide="check-circle-2" class="text-success" style="width:16px;height:16px;"></i> PostgreSQL Indexed Search</span>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="saas-card p-4 shadow-sm" style="background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);">
+                    <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="avatar-circle">AS</span>
+                            <div>
+                                <div class="fw-bold small">Ananya Sharma</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">B.Tech Computer Science • IIT Delhi • 2025</div>
+                            </div>
+                        </div>
+                        <span class="status-badge status-processed">Parsed • 98%</span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <div class="p-2.5 bg-white border rounded-3 p-3">
+                                <div class="text-muted" style="font-size: 0.72rem;">EMAIL</div>
+                                <div class="fw-medium small text-truncate">ananya.sharma@example.com</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2.5 bg-white border rounded-3 p-3">
+                                <div class="text-muted" style="font-size: 0.72rem;">PHONE</div>
+                                <div class="fw-medium small">+91 98765 43210</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">EXTRACTED TECHNICAL SKILLS</div>
+                        <div class="d-flex flex-wrap gap-1">
+                            <span class="skill-pill">Python</span>
+                            <span class="skill-pill">PostgreSQL</span>
+                            <span class="skill-pill">Flask</span>
+                            <span class="skill-pill">React</span>
+                            <span class="skill-pill">TensorFlow</span>
+                            <span class="skill-pill">spaCy</span>
+                            <span class="skill-pill">Docker</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-white border rounded-3">
+                        <div class="text-muted fw-semibold mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">NLP PIPELINE STATUS</div>
+                        <div class="d-flex align-items-center justify-content-between small">
+                            <span class="text-dark">Document → Clean → NER → Categorize → PostgreSQL</span>
+                            <i data-lucide="database" class="text-primary" style="width:16px;height:16px;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="features" class="py-5 bg-white">
+    <div class="container py-4">
+        <div class="text-center mx-auto mb-5" style="max-width: 640px;">
+            <span class="hero-badge mb-2">Core Capabilities</span>
+            <h2 class="fw-bold mt-2" style="letter-spacing: -0.02em;">Built for Modern Recruitment Teams</h2>
+            <p class="text-muted">Every component connects directly to a structured PostgreSQL backend with real-time document extraction and analytics.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4">
+                <div class="saas-card saas-card-hover p-4 h-100">
+                    <div class="kpi-icon-wrap mb-3"><i data-lucide="file-scan"></i></div>
+                    <h5 class="fw-bold">Multi-Format Parsing</h5>
+                    <p class="text-muted small mb-0">Extract clean text from complex single-column, multi-page PDF and tabular DOCX resumes with corrupted-file and scanned-PDF safeguards.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="saas-card saas-card-hover p-4 h-100">
+                    <div class="kpi-icon-wrap mb-3"><i data-lucide="brain-circuit"></i></div>
+                    <h5 class="fw-bold">spaCy NLP Extraction</h5>
+                    <p class="text-muted small mb-0">Combine Named Entity Recognition, regex validation, and section segmentation to capture names, contacts, degrees, experience, projects, and certifications.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="saas-card saas-card-hover p-4 h-100">
+                    <div class="kpi-icon-wrap mb-3"><i data-lucide="tags"></i></div>
+                    <h5 class="fw-bold">Categorized Skill Taxonomy</h5>
+                    <p class="text-muted small mb-0">Phrase-aware boundary matching prevents false positives (e.g., separating C from CSS or Java from JavaScript) across 5 skill domains.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="saas-card saas-card-hover p-4 h-100">
+                    <div class="kpi-icon-wrap mb-3"><i data-lucide="filter"></i></div>
+                    <h5 class="fw-bold">PostgreSQL Indexed Search</h5>
+                    <p class="text-muted small mb-0">Query candidates by keyword, programming language, web framework, database, AI/ML stack, education level, and graduation year.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="saas-card saas-card-hover p-4 h-100">
+                    <div class="kpi-icon-wrap mb-3"><i data-lucide="bar-chart-2"></i></div>
+                    <h5 class="fw-bold">Live Talent Analytics</h5>
+                    <p class="text-muted small mb-0">Interactive Chart.js dashboards visualize upload velocity, most in-demand technical skills, skill category breakdown, and degree distribution.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="saas-card saas-card-hover p-4 h-100">
+                    <div class="kpi-icon-wrap mb-3"><i data-lucide="shield-check"></i></div>
+                    <h5 class="fw-bold">Tenant-Isolated Security</h5>
+                    <p class="text-muted small mb-0">Password hashing, CSRF protection, SHA-256 duplicate prevention, secure filenames, and strict per-user resume access control.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="how-it-works" class="py-5 border-top border-bottom" style="background-color: var(--tp-surface);">
+    <div class="container py-4">
+        <div class="text-center mx-auto mb-5" style="max-width: 620px;">
+            <span class="hero-badge mb-2">NLP Workflow</span>
+            <h2 class="fw-bold mt-2">How TalentParse AI Works</h2>
+        </div>
+        <div class="row g-4 text-center">
+            <div class="col-md-3">
+                <div class="saas-card p-4 h-100">
+                    <div class="fw-bold text-primary small mb-2">STEP 01</div>
+                    <h6 class="fw-bold">Upload Resumes</h6>
+                    <p class="text-muted small mb-0">Drag and drop multiple PDF or DOCX files with size, type, and duplicate hash validation.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="saas-card p-4 h-100">
+                    <div class="fw-bold text-primary small mb-2">STEP 02</div>
+                    <h6 class="fw-bold">Extract & Normalize</h6>
+                    <p class="text-muted small mb-0">pdfplumber and python-docx extract raw text, followed by Unicode cleanup and section detection.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="saas-card p-4 h-100">
+                    <div class="fw-bold text-primary small mb-2">STEP 03</div>
+                    <h6 class="fw-bold">NLP Entity & Skill Parsing</h6>
+                    <p class="text-muted small mb-0">spaCy NER and custom extractors structure contact details, skills, degrees, experience, and projects.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="saas-card p-4 h-100">
+                    <div class="fw-bold text-primary small mb-2">STEP 04</div>
+                    <h6 class="fw-bold">Search & Analyze</h6>
+                    <p class="text-muted small mb-0">Records are indexed in PostgreSQL for instant filtering, editing, and real-time analytics.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="tech-stack" class="py-5 bg-white">
+    <div class="container py-4">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5">
+                <span class="hero-badge mb-2">Architecture & Benefits</span>
+                <h2 class="fw-bold mt-2 mb-3">Production-Grade Stack</h2>
+                <p class="text-muted mb-4">Engineered as a modular Flask application with normalized relational tables, automated pytest coverage, and zero hardcoded mock data.</p>
+                <ul class="list-unstyled d-grid gap-2 small">
+                    <li class="d-flex align-items-center gap-2"><i data-lucide="zap" class="text-primary" style="width:16px;height:16px;"></i> Cuts manual resume screening time dramatically</li>
+                    <li class="d-flex align-items-center gap-2"><i data-lucide="layers" class="text-primary" style="width:16px;height:16px;"></i> Clean separation of routes, NLP services, and ORM models</li>
+                    <li class="d-flex align-items-center gap-2"><i data-lucide="check-square" class="text-primary" style="width:16px;height:16px;"></i> Transparent NULL handling instead of fabricated fields</li>
+                </ul>
+            </div>
+            <div class="col-lg-7">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="saas-card p-3">
+                            <div class="fw-bold small mb-1">Backend & Auth</div>
+                            <div class="text-muted small">Python, Flask, Flask-Login, Flask-WTF CSRF, Werkzeug Security</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="saas-card p-3">
+                            <div class="fw-bold small mb-1">NLP & Document Parsing</div>
+                            <div class="text-muted small">spaCy NER, Regex Extractors, pdfplumber, python-docx</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="saas-card p-3">
+                            <div class="fw-bold small mb-1">Database & Migrations</div>
+                            <div class="text-muted small">PostgreSQL, SQLAlchemy ORM, Alembic / Flask-Migrate</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="saas-card p-3">
+                            <div class="fw-bold small mb-1">Frontend & Testing</div>
+                            <div class="text-muted small">Bootstrap 5, Inter Font, Lucide Icons, Chart.js, pytest</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="py-4 border-top" style="background-color: var(--tp-surface);">
+    <div class="container d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 small text-muted">
+        <div class="fw-semibold text-dark">TalentParse AI — Automated Resume Parser</div>
+        <div>B.Tech Computer Science Internship Project • Flask + NLP + PostgreSQL</div>
+    </div>
+</footer>
+{% endblock %}

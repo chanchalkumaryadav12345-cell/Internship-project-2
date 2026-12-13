@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — {{ title }} | TalentParse AI{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+    <div class="row justify-content-center py-5">
+        <div class="col-md-7 col-lg-5 text-center">
+            <div class="saas-card p-5">
+                <span class="hero-badge mb-3">HTTP {{ code }}</span>
+                <h2 class="fw-bold mb-2">{{ title }}</h2>
+                <p class="text-muted mb-4">{{ message }}</p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('dashboard.landing') }}" class="btn btn-indigo">
+                        Return Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="py-5 text-center">
+    <div class="saas-card p-5 mx-auto" style="max-width: 520px;">
+        <span class="hero-badge mb-3">HTTP {{ code }}</span>
+        <h2 class="fw-bold mb-2">{{ title }}</h2>
+        <p class="text-muted mb-4">{{ message }}</p>
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-indigo">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

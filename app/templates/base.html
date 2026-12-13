@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}TalentParse AI — Automated Resume Parser{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% set endpoint = request.endpoint or '' %}
+{% if current_user.is_authenticated and endpoint not in ['dashboard.landing', 'auth.login', 'auth.register'] %}
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="app-sidebar">
+        <div class="px-3 py-3 border-bottom d-flex align-items-center justify-content-between">
+            <a href="{{ url_for('dashboard.landing') }}" class="brand-mark text-decoration-none">
+                <span class="brand-icon"><i data-lucide="sparkles" style="width:18px;height:18px;"></i></span>
+                <span>TalentParse <span class="text-primary">AI</span></span>
+            </a>
+        </div>
+
+        <div class="flex-grow-1 overflow-y-auto py-2">
+            <div class="sidebar-nav-label">Workspace</div>
+            <a href="{{ url_for('dashboard.index') }}" class="sidebar-link {{ 'active' if endpoint == 'dashboard.index' }}">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a href="{{ url_for('resumes.upload') }}" class="sidebar-link {{ 'active' if endpoint == 'resumes.upload' }}">
+                <i data-lucide="upload-cloud"></i> Upload Resume
+            </a>
+            <a href="{{ url_for('resumes.list_resumes') }}" class="sidebar-link {{ 'active' if endpoint == 'resumes.list_resumes' }}">
+                <i data-lucide="file-text"></i> All Resumes
+            </a>
+
+            <div class="sidebar-nav-label mt-2">Talent Intelligence</div>
+            <a href="{{ url_for('candidates.list_candidates') }}" class="sidebar-link {{ 'active' if endpoint.startswith('candidates.') }}">
+                <i data-lucide="users"></i> Candidates
+            </a>
+            <a href="{{ url_for('search.search_candidates') }}" class="sidebar-link {{ 'active' if endpoint == 'search.search_candidates' }}">
+                <i data-lucide="search"></i> Search Candidates
+            </a>
+            <a href="{{ url_for('analytics.index') }}" class="sidebar-link {{ 'active' if endpoint == 'analytics.index' }}">
+                <i data-lucide="bar-chart-3"></i> Analytics
+            </a>
+
+            <div class="sidebar-nav-label mt-2">System</div>
+            <a href="{{ url_for('auth.settings') }}" class="sidebar-link {{ 'active' if endpoint == 'auth.settings' }}">
+                <i data-lucide="settings"></i> Settings
+            </a>
+            <a href="{{ url_for('dashboard.about') }}" class="sidebar-link {{ 'active' if endpoint == 'dashboard.about' }}">
+                <i data-lucide="info"></i> About Project
+            </a>
+        </div>
+
+        <div class="p-3 border-top">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <div class="avatar-circle">{{ current_user.name[:2]|upper }}</div>
+                <div class="min-w-0 flex-grow-1">
+                    <div class="fw-semibold small text-truncate">{{ current_user.name }}</div>
+                    <div class="text-muted text-truncate" style="font-size: 0.74rem;">{{ current_user.email }}</div>
+                </div>
+            </div>
+            <form method="POST" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-soft btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+                    <i data-lucide="log-out" style="width:14px;height:14px;"></i> Sign Out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="app-topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button id="sidebarToggleBtn" class="btn btn-soft btn-sm d-lg-none" type="button" aria-label="Toggle Navigation">
+                    <i data-lucide="menu" style="width:18px;height:18px;"></i>
+                </button>
+                <form action="{{ url_for('search.search_candidates') }}" method="GET" class="d-none d-sm-flex align-items-center" style="width: 320px;">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0 text-muted">
+                            <i data-lucide="search" style="width:14px;height:14px;"></i>
+                        </span>
+                        <input type="text" name="q" class="form-control border-start-0 bg-light" placeholder="Search candidates, skills, colleges..." value="{{ request.args.get('q', '') }}">
+                    </div>
+                </form>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ url_for('resumes.upload') }}" class="btn btn-indigo btn-sm d-inline-flex align-items-center gap-1">
+                    <i data-lucide="plus" style="width:15px;height:15px;"></i>
+                    <span>Upload Resume</span>
+                </a>
+            </div>
+        </header>
+
+        <main class="app-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-3">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category in ['success','danger','warning','info'] else 'info' }} alert-dismissible fade show py-2 px-3 small" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% else %}
+    <nav class="navbar navbar-expand-lg public-navbar sticky-top">
+        <div class="container py-1">
+            <a class="navbar-brand brand-mark" href="{{ url_for('dashboard.landing') }}">
+                <span class="brand-icon"><i data-lucide="sparkles" style="width:18px;height:18px;"></i></span>
+                <span>TalentParse <span class="text-primary">AI</span></span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="publicNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-2">
+                    <li class="nav-item"><a class="nav-link fw-medium text-dark" href="{{ url_for('dashboard.landing') }}#features">Features</a></li>
+                    <li class="nav-item"><a class="nav-link fw-medium text-dark" href="{{ url_for('dashboard.landing') }}#how-it-works">How It Works</a></li>
+                    <li class="nav-item"><a class="nav-link fw-medium text-dark" href="{{ url_for('dashboard.landing') }}#tech-stack">Tech Stack</a></li>
+                    <li class="nav-item"><a class="nav-link fw-medium text-dark" href="{{ url_for('dashboard.about') }}">About Project</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-2">
+                    {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('dashboard.index') }}" class="btn btn-indigo btn-sm px-3">Go to Dashboard</a>
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-soft btn-sm px-3">Sign In</a>
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-indigo btn-sm px-3">Get Started</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container mt-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category in ['success','danger','warning','info'] else 'info' }} alert-dismissible fade show py-2 px-3 small" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block public_content %}{% endblock %}
+{% endif %}
+
+<!-- Shared Resume Preview Modal -->
+<div class="modal fade" id="resumePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="previewModalTitle">Resume Preview</h5>
+                    <small class="text-muted" id="previewModalMeta"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="previewModalText" class="raw-text-box"></div>
+            </div>
+            <div class="modal-footer border-top">
+                <a id="previewCandidateLink" href="#" class="btn btn-indigo btn-sm d-none">View Candidate Profile</a>
+                <button type="button" class="btn btn-soft btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+
+# Uploaded Resumes & Candidate Data (NEVER commit personal data)
+uploads/*
+!uploads/.gitkeep
+*.pdf
+*.docx
+!sample_resumes/*.pdf
+!sample_resumes/*.docx
+
+# Local SQLite fallback / test DBs
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

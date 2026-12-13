@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Upload Resumes — TalentParse AI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Upload & Parse Resumes</h3>
+    <p class="text-muted small mb-0">Upload one or multiple PDF and DOCX resumes. Each file is automatically cleaned, analyzed via NLP, and indexed in PostgreSQL.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="saas-card p-4">
+            <form id="resumeUploadForm" method="POST" action="{{ url_for('resumes.upload') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div id="dropzoneArea" class="upload-dropzone mb-3" tabindex="0">
+                    <div class="kpi-icon-wrap mx-auto mb-3" style="width:54px;height:54px;">
+                        <i data-lucide="upload-cloud" style="width:26px;height:26px;"></i>
+                    </div>
+                    <h5 class="fw-bold mb-1">Drag & drop resumes here</h5>
+                    <p class="text-muted small mb-3">or click to browse files from your device</p>
+                    <span class="skill-pill skill-pill-neutral">PDF & DOCX supported • Max {{ max_mb }} MB per file • Multiple files allowed</span>
+                    <input type="file" id="resumeFileInput" name="resumes" class="d-none" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple>
+                </div>
+
+                <!-- Selected Queue Preview -->
+                <div id="selectedFilesBox" class="d-none mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-semibold small">Selected Files (<span id="selectedCount">0</span>)</span>
+                        <button type="button" id="clearFilesBtn" class="btn btn-link btn-sm text-danger p-0">Clear Queue</button>
+                    </div>
+                    <ul id="selectedFilesList" class="list-group list-group-flush border rounded-3"></ul>
+                </div>
+
+                <!-- Upload Progress Bar -->
+                <div id="uploadProgressWrap" class="d-none mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span id="uploadProgressLabel" class="fw-medium text-primary">Uploading and running NLP extraction...</span>
+                        <span id="uploadProgressPct" class="fw-semibold">0%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div id="uploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 justify-content-end">
+                    <a href="{{ url_for('resumes.list_resumes') }}" class="btn btn-soft">View All Resumes</a>
+                    <button type="submit" id="submitUploadBtn" class="btn btn-indigo px-4 d-inline-flex align-items-center gap-2">
+                        <i data-lucide="sparkles" style="width:16px;height:16px;"></i>
+                        <span>Upload & Parse Resumes</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Live Results Panel -->
+            <div id="uploadResultsPanel" class="mt-4 d-none">
+                <h6 class="fw-bold mb-2">Processing Results</h6>
+                <div id="uploadResultsList" class="d-grid gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="saas-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">What Gets Extracted</h6>
+            <ul class="list-unstyled small text-muted d-grid gap-2 mb-0">
+                <li class="d-flex align-items-center gap-2"><i data-lucide="user" class="text-primary" style="width:15px;height:15px;"></i> Full Name (NER & Context)</li>
+                <li class="d-flex align-items-center gap-2"><i data-lucide="mail" class="text-primary" style="width:15px;height:15px;"></i> Email & Phone Number</li>
+                <li class="d-flex align-items-center gap-2"><i data-lucide="code" class="text-primary" style="width:15px;height:15px;"></i> Categorized Technical Skills</li>
+                <li class="d-flex align-items-center gap-2"><i data-lucide="graduation-cap" class="text-primary" style="width:15px;height:15px;"></i> Degree, College & Graduation Year</li>
+                <li class="d-flex align-items-center gap-2"><i data-lucide="briefcase" class="text-primary" style="width:15px;height:15px;"></i> Work Experience & Internships</li>
+                <li class="d-flex align-items-center gap-2"><i data-lucide="folder-git-2" class="text-primary" style="width:15px;height:15px;"></i> Projects & Certifications</li>
+            </ul>
+        </div>
+
+        <div class="saas-card p-4">
+            <h6 class="fw-bold mb-2">Validation & Edge Cases</h6>
+            <p class="text-muted small mb-0">
+                Empty files, corrupted PDFs, invalid DOCX files, unsupported formats, and duplicate uploads are automatically detected and blocked. Image-only scanned PDFs display a clear OCR notice.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("resumeUploadForm");
+    const dropzone = document.getElementById("dropzoneArea");
+    const fileInput = document.getElementById("resumeFileInput");
+    const selectedBox = document.getElementById("selectedFilesBox");
+    const selectedList = document.getElementById("selectedFilesList");
+    const selectedCount = document.getElementById("selectedCount");
+    const clearBtn = document.getElementById("clearFilesBtn");
+    const progressWrap = document.getElementById("uploadProgressWrap");
+    const progressBar = document.getElementById("uploadProgressBar");
+    const progressPct = document.getElementById("uploadProgressPct");
+    const progressLabel = document.getElementById("uploadProgressLabel");
+    const resultsPanel = document.getElementById("uploadResultsPanel");
+    const resultsList = document.getElementById("uploadResultsList");
+    const submitBtn = document.getElementById("submitUploadBtn");
+
+    function renderFileList(files) {
+        selectedList.innerHTML = "";
+        if (!files || files.length === 0) {
+            selectedBox.classList.add("d-none");
+            return;
+        }
+        selectedCount.textContent = files.length;
+        selectedBox.classList.remove("d-none");
+        Array.from(files).forEach((file) => {
+            const li = document.createElement("li");
+            li.className = "list-group-item d-flex justify-content-between align-items-center small";
+            const kb = Math.max(1, Math.round(file.size / 1024));
+            li.innerHTML = `<span class="fw-medium text-truncate me-2">${file.name}</span><span class="text-muted">${kb} KB</span>`;
+            selectedList.appendChild(li);
+        });
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            fileInput.click();
+        }
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.add("drag-active");
+        });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.remove("drag-active");
+        });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+        if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+            fileInput.files = e.dataTransfer.files;
+            renderFileList(fileInput.files);
+        }
+    });
+
+    fileInput.addEventListener("change", () => renderFileList(fileInput.files));
+
+    clearBtn.addEventListener("click", () => {
+        fileInput.value = "";
+        renderFileList([]);
+    });
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!fileInput.files || fileInput.files.length === 0) {
+            resultsPanel.classList.remove("d-none");
+            resultsList.innerHTML = `<div class="alert alert-danger small mb-0">Please select at least one PDF or DOCX file first.</div>`;
+            return;
+        }
+
+        const formData = new FormData(form);
+        progressWrap.classList.remove("d-none");
+        progressBar.style.width = "10%";
+        progressPct.textContent = "10%";
+        progressLabel.textContent = "Uploading files and running NLP extraction...";
+        submitBtn.disabled = true;
+        resultsPanel.classList.add("d-none");
+        resultsList.innerHTML = "";
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", form.action, true);
+        xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+        xhr.setRequestHeader("Accept", "application/json");
+
+        xhr.upload.addEventListener("progress", (evt) => {
+            if (evt.lengthComputable) {
+                const pct = Math.min(85, Math.round((evt.loaded / evt.total) * 85));
+                progressBar.style.width = pct + "%";
+                progressPct.textContent = pct + "%";
+            }
+        });
+
+        xhr.onload = () => {
+            submitBtn.disabled = false;
+            progressBar.style.width = "100%";
+            progressPct.textContent = "100%";
+            progressLabel.textContent = "Processing complete.";
+
+            try {
+                const payload = JSON.parse(xhr.responseText);
+                resultsPanel.classList.remove("d-none");
+                if (payload.error && (!payload.results || payload.results.length === 0)) {
+                    resultsList.innerHTML = `<div class="alert alert-danger small mb-0">${payload.error}</div>`;
+                    return;
+                }
+                (payload.results || []).forEach((item) => {
+                    const cls = item.status === "success"
+                        ? "alert-success"
+                        : (item.status === "duplicate" || item.status === "ocr_required" ? "alert-warning" : "alert-danger");
+                    const div = document.createElement("div");
+                    div.className = `alert ${cls} small d-flex justify-content-between align-items-center gap-2 mb-0`;
+                    const linkHtml = item.candidate_id
+                        ? `<a href="/candidates/${item.candidate_id}" class="btn btn-sm btn-soft text-nowrap">View Profile</a>`
+                        : "";
+                    div.innerHTML = `<div><strong>${item.filename}:</strong> ${item.message}</div>${linkHtml}`;
+                    resultsList.appendChild(div);
+                });
+                if (payload.success_count > 0) {
+                    fileInput.value = "";
+                    renderFileList([]);
+                }
+            } catch (_err) {
+                resultsPanel.classList.remove("d-none");
+                resultsList.innerHTML = `<div class="alert alert-danger small mb-0">Unexpected server response while uploading.</div>`;
+            }
+        };
+
+        xhr.onerror = () => {
+            submitBtn.disabled = false;
+            resultsPanel.classList.remove("d-none");
+            resultsList.innerHTML = `<div class="alert alert-danger small mb-0">Network error occurred during upload.</div>`;
+        };
+
+        xhr.send(formData);
+    });
+});
+</script>
+{% endblock %}
