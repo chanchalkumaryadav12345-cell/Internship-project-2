@@ -193,21 +193,39 @@ flask db upgrade
 
 ---
 
-## 10. Running & Seeding the Application
+## 10. Running, Seeding & Website Login Steps
 
-Generate fictional sample resumes and optionally seed a demo account into PostgreSQL:
+### Step 1: Seed Demo User & Sample Resumes
+
+Generate the 5 fictional sample resumes and seed the demo account into your database:
 
 ```bash
 python scripts/generate_samples_and_seed.py --seed
 ```
 
-Start the Flask development server:
+### Step 2: Start the Application Server
 
 ```bash
 python run.py
 ```
 
 Open `http://127.0.0.1:5000` in your browser.
+
+### Step 3: Sign In to the Website
+
+You can either **register a new account** at `http://127.0.0.1:5000/register` or sign in at `http://127.0.0.1:5000/login` using the seeded demo credentials (also displayed in the **Demo Login Credentials** card on the `/login` page when running in development mode):
+
+| Field | Value |
+| :--- | :--- |
+| **Login URL** | `http://127.0.0.1:5000/login` |
+| **Demo Email** | `demo@talentparse.local` |
+| **Demo Password** | `DemoPass123!` |
+
+1. Open `http://127.0.0.1:5000/login`.
+2. Click **Use Demo Credentials** (or enter the email and password above manually).
+3. Click **Sign In** to access the Dashboard, Upload Resumes, Candidate Directory, Search, and Analytics pages.
+
+*(You can customize the demo credentials in `.env` using `DEMO_USER_EMAIL` and `DEMO_USER_PASSWORD`.)*
 
 ---
 

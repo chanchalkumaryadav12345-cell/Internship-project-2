@@ -51,11 +51,16 @@ class Config:
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_SAMESITE = "Lax"
 
+    DEMO_USER_EMAIL = os.environ.get("DEMO_USER_EMAIL", "")
+    DEMO_USER_PASSWORD = os.environ.get("DEMO_USER_PASSWORD", "")
+
 
 class DevelopmentConfig(Config):
     """Development configuration."""
 
     DEBUG = True
+    DEMO_USER_EMAIL = os.environ.get("DEMO_USER_EMAIL", "demo@talentparse.local")
+    DEMO_USER_PASSWORD = os.environ.get("DEMO_USER_PASSWORD", "DemoPass123!")
 
 
 class ProductionConfig(Config):
